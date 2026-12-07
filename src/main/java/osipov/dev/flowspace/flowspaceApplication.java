@@ -1,13 +1,13 @@
-package osipov.dev.flowstate;
+package osipov.dev.flowspace;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class FlowstateApplication {
+public class flowspaceApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(FlowstateApplication.class, args);
+		SpringApplication.run(flowspaceApplication.class, args);
 	}
 
 }
