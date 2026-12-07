@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class flowspaceApplication {
+public class FlowspaceApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(flowspaceApplication.class, args);
+		SpringApplication.run(FlowspaceApplication.class, args);
 	}
 
 }
