@@ -1,3 +1,5 @@
+package osipov.dev.flowspace.auth;
+
 import java.util.UUID;
 
 import org.springframework.security.core.Authentication;
