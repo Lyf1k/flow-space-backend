@@ -6,6 +6,7 @@ import osipov.dev.flowspace.project.exceptions.ProjectMemberAlreadyExistsExcepti
 import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
 import osipov.dev.flowspace.project.exceptions.ProjectNotFoundException;
 import osipov.dev.flowspace.project.exceptions.UserNotFoundException;
+import osipov.dev.flowspace.tasks.exceptions.TaskNotFoundException;
 import osipov.dev.flowspace.user.exception.EmailAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -60,8 +61,13 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ProblemDetail handleBadCredentialsException(BadCredentialsException exception) {
+    public ProblemDetail handleBadCredentials(BadCredentialsException exception) {
         return createProblem(HttpStatus.UNAUTHORIZED, "Invalid email or password", "INVALID_CREDENTIALS");
+    }
+
+    @ExceptionHandler(TaskNotFoundException.class)
+    public ProblemDetail handleTaskNotFound(TaskNotFoundException exception) {
+        return createProblem(HttpStatus.NOT_FOUND, exception.getMessage(), "TASK_NOT_FOUND");
     }
 
     private ProblemDetail createProblem(
@@ -69,7 +75,7 @@ public class ApiExceptionHandler {
             String message, String code) {
 
         var problem = ProblemDetail.forStatusAndDetail(status, message);
-        problem.setProperty(code, code);
+        problem.setProperty("code", code);
         return problem;
 
     }
