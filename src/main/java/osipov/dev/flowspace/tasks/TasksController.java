@@ -1,11 +1,12 @@
 package osipov.dev.flowspace.tasks;
 
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import osipov.dev.flowspace.tasks.dto.AssignTaskRequest;
+import osipov.dev.flowspace.tasks.dto.ChangeTaskStatus;
 import osipov.dev.flowspace.tasks.dto.CreateTaskRequest;
 import osipov.dev.flowspace.tasks.dto.TaskResponse;
 import osipov.dev.flowspace.tasks.dto.UpdateTaskRequest;
@@ -62,6 +63,20 @@ public class TasksController {
     public void deleteTask(@PathVariable("projectId") UUID projectId,
             @PathVariable("taskId") UUID taskId) {
         taskService.delete(projectId, taskId);
+    }
+
+    @PostMapping("/{taskId}/status")
+    @ResponseStatus(HttpStatus.OK)
+    public TaskResponse changeTaskStatus(@PathVariable("projectId") UUID projectId,
+            @PathVariable("taskId") UUID taskId, @Valid @RequestBody ChangeTaskStatus request) {
+        return taskService.changeTaskStatus(request, projectId, taskId);
+    }
+
+    @PostMapping("/{taskId}/assign")
+    @ResponseStatus(HttpStatus.OK)
+    public TaskResponse assignTask(@PathVariable("projectId") UUID projectId,
+            @PathVariable("taskId") UUID taskId, @Valid @RequestBody AssignTaskRequest request) {
+        return taskService.assignTask(request, projectId, taskId);
     }
 
 }

@@ -183,6 +183,4 @@ public class Task {
     public int getSortOrder() {
         return sortOrder;
     }
-
-    // sort_order INTEGER NOT NULL DEFAULT 0,
 }

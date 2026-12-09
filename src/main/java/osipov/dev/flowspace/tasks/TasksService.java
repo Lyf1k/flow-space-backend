@@ -10,6 +10,8 @@ import osipov.dev.flowspace.auth.CurrentUser;
 import osipov.dev.flowspace.project.ProjectMemberRepository;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
 import osipov.dev.flowspace.project.exceptions.UserNotFoundException;
+import osipov.dev.flowspace.tasks.dto.AssignTaskRequest;
+import osipov.dev.flowspace.tasks.dto.ChangeTaskStatus;
 import osipov.dev.flowspace.tasks.dto.CreateTaskRequest;
 import osipov.dev.flowspace.tasks.dto.TaskResponse;
 import osipov.dev.flowspace.tasks.dto.UpdateTaskRequest;
@@ -59,38 +61,15 @@ public class TasksService {
                                                 request.priority(),
                                                 request.dueDate()));
 
-                return new TaskResponse(
-                                savedTask.getId(),
-                                savedTask.getTitle(),
-                                savedTask.getDescription(),
-                                project.getId(),
-                                savedTask.getAssignee() != null
-                                                ? savedTask.getAssignee().getId()
-                                                : null,
-                                savedTask.getPriority(),
-                                savedTask.getStatus(),
-                                savedTask.getDueDate(),
-                                savedTask.getCreatedBy().getId(),
-                                savedTask.getCreatedAt(),
-                                savedTask.getUpdatedAt());
+                return toResponse(savedTask);
 
         }
 
         @Transactional(readOnly = true)
         public List<TaskResponse> getTasks(UUID projectId) {
-                var user = currentUser.getId();
-                memberRepository.findByProjectIdAndUserId(projectId, user)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+                checkMember(projectId);
                 var projects = tasksRepository.findAllByProject_Id(projectId).stream()
-                                .map(task -> new TaskResponse(task.getId(), task.getTitle(), task.getDescription(),
-                                                task.getProject().getId(), task.getAssignee() != null
-                                                                ? task.getAssignee().getId()
-                                                                : null,
-                                                task.getPriority(), task.getStatus(),
-                                                task.getDueDate(),
-                                                task.getCreatedBy().getId(),
-                                                task.getCreatedAt(),
-                                                task.getUpdatedAt()))
+                                .map(task -> toResponse(task))
                                 .toList();
 
                 return projects;
@@ -98,36 +77,72 @@ public class TasksService {
 
         @Transactional(readOnly = true)
         public TaskResponse getTaskById(UUID projectId, UUID taskId) {
-                var user = currentUser.getId();
+                checkMember(projectId);
                 var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
                 if (!task.getProject().getId().equals(projectId)) {
                         throw new TaskNotFoundException();
                 }
-                memberRepository.findByProjectIdAndUserId(projectId, user)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
 
-                return new TaskResponse(task.getId(), task.getTitle(), task.getDescription(),
-                                task.getProject().getId(), task.getAssignee() != null
-                                                ? task.getAssignee().getId()
-                                                : null,
-                                task.getPriority(), task.getStatus(),
-                                task.getDueDate(),
-                                task.getCreatedBy().getId(),
-                                task.getCreatedAt(),
-                                task.getUpdatedAt());
+                return toResponse(task);
         }
 
         @Transactional
         public TaskResponse updateTask(UUID projectId, UUID taskId, UpdateTaskRequest request) {
-                var user = currentUser.getId();
+                checkMember(projectId);
                 var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
                 if (!task.getProject().getId().equals(projectId)) {
                         throw new TaskNotFoundException();
                 }
-                memberRepository.findByProjectIdAndUserId(projectId, user)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+
                 task.updateDetails(request.title(), request.description(), request.priority(),
                                 request.dueDate());
+                return toResponse(task);
+        }
+
+        @Transactional
+        public void delete(UUID projectId, UUID taskId) {
+                checkMember(projectId);
+                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
+                if (!task.getProject().getId().equals(projectId)) {
+                        throw new TaskNotFoundException();
+                }
+
+                tasksRepository.delete(task);
+
+        }
+
+        @Transactional
+        public TaskResponse changeTaskStatus(ChangeTaskStatus status, UUID projectId, UUID taskId) {
+                checkMember(projectId);
+                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
+                if (!task.getProject().getId().equals(projectId)) {
+                        throw new TaskNotFoundException();
+                }
+                task.changeStatus(status.status());
+                return toResponse(task);
+        }
+
+        @Transactional
+        public TaskResponse assignTask(AssignTaskRequest request, UUID projectId, UUID taskId) {
+                checkMember(projectId);
+                var task = tasksRepository.findById(taskId).orElseThrow(TaskNotFoundException::new);
+                if (!task.getProject().getId().equals(projectId)) {
+                        throw new TaskNotFoundException();
+                }
+                var assignUser = userRepository.findById(request.assigneeId()).orElseThrow(UserNotFoundException::new);
+                memberRepository.findByProjectIdAndUserId(projectId, assignUser.getId())
+                                .orElseThrow(ProjectMemberNotFoundException::new);
+                task.assignTo(assignUser);
+                return toResponse(task);
+        }
+
+        private void checkMember(UUID projectId) {
+                var user = currentUser.getId();
+                memberRepository.findByProjectIdAndUserId(projectId, user)
+                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+        }
+
+        private TaskResponse toResponse(Task task) {
                 return new TaskResponse(task.getId(), task.getTitle(), task.getDescription(),
                                 task.getProject().getId(), task.getAssignee() != null
                                                 ? task.getAssignee().getId()
@@ -137,19 +152,6 @@ public class TasksService {
                                 task.getCreatedBy().getId(),
                                 task.getCreatedAt(),
                                 task.getUpdatedAt());
-        }
-
-        @Transactional
-        void delete(UUID projectId, UUID taskId) {
-                var user = currentUser.getId();
-                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
-                memberRepository.findByProjectIdAndUserId(projectId, user)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
-                tasksRepository.delete(task);
-
         }
 
 }
