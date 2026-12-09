@@ -5,13 +5,15 @@ import osipov.dev.flowspace.auth.CurrentUser;
 import osipov.dev.flowspace.project.dto.CreateProjectRequest;
 import osipov.dev.flowspace.project.dto.ProjectMemberResponse;
 import osipov.dev.flowspace.project.dto.ProjectResponse;
+import osipov.dev.flowspace.project.exceptions.InsufficientProjectRoleException;
+import osipov.dev.flowspace.project.exceptions.ProjectMemberAlreadyExistsException;
+import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
+import osipov.dev.flowspace.project.exceptions.UserNotFoundException;
 import osipov.dev.flowspace.user.User;
 import osipov.dev.flowspace.user.UserRepository;
 
-import java.rmi.AccessException;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -41,7 +43,7 @@ public class ProjectService {
                 var userId = currentUser.getId();
 
                 User creator = userRepository.findById(userId)
-                                .orElseThrow(() -> new IllegalStateException("Authenticated user not found"));
+                                .orElseThrow(() -> new UserNotFoundException());
 
                 ProjectEntity project = new ProjectEntity(
                                 request.name().trim(),
@@ -84,7 +86,7 @@ public class ProjectService {
         public ProjectResponse getById(UUID id) {
                 var userId = currentUser.getId();
                 var projectMember = memberRepository.findByProjectIdAndUserId(id, userId)
-                                .orElseThrow(() -> new IllegalStateException("Project not found"));
+                                .orElseThrow(() -> new ProjectMemberNotFoundException());
 
                 var project = projectMember.getProject();
                 return new ProjectResponse(
@@ -109,16 +111,16 @@ public class ProjectService {
         public ProjectMemberResponse addMemberToProject(UUID projectId, String email) {
                 var userId = currentUser.getId();
                 var members = memberRepository.findByProjectIdAndUserId(projectId, userId)
-                                .orElseThrow(() -> new NoSuchElementException("This user not a member of project"));
+                                .orElseThrow(() -> new ProjectMemberNotFoundException());
                 var userRole = members.getRole();
                 if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
-                        throw new IllegalArgumentException("Only admin or owner can invite people");
+                        throw new InsufficientProjectRoleException();
                 }
                 var userToAdd = userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
-                                .orElseThrow(() -> new NoSuchElementException("Users with not found"));
+                                .orElseThrow(() -> new UserNotFoundException());
                 var existingMembership = memberRepository.findByProjectIdAndUserId(projectId, userToAdd.getId());
                 if (!existingMembership.isEmpty()) {
-                        throw new IllegalArgumentException("User already exist in project");
+                        throw new ProjectMemberAlreadyExistsException();
                 }
                 var newMember = new ProjectMember(
                                 members.getProject(),
@@ -129,11 +131,4 @@ public class ProjectService {
                 return new ProjectMemberResponse(newUserMember.getId(), newUserMember.getDisplayName(),
                                 newUserMember.getEmail(), newMember.getRole(), newMember.getJoinedAt());
         }
-        // public ProjectResponse deleteById(UUID id) {
-        // var userId = currentUser.getId();
-        // var projectMember = memberRepository.findByProjectIdAndUserId(id, userId)
-        // .orElseThrow(() -> new IllegalStateException("Project not found"));
-        // var project = projectMember.getProject();\
-
-        // }
 }
