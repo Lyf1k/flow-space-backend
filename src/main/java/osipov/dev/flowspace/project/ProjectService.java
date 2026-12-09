@@ -8,6 +8,7 @@ import osipov.dev.flowspace.project.dto.ProjectResponse;
 import osipov.dev.flowspace.project.exceptions.InsufficientProjectRoleException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberAlreadyExistsException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
+import osipov.dev.flowspace.project.exceptions.ProjectNotFoundException;
 import osipov.dev.flowspace.project.exceptions.UserNotFoundException;
 import osipov.dev.flowspace.user.User;
 import osipov.dev.flowspace.user.UserRepository;
@@ -99,19 +100,25 @@ public class ProjectService {
 
         public List<ProjectMemberResponse> getProjectMembersByProjectId(UUID projectId) {
                 var projectMembers = memberRepository.findProjectMembersByProjectId(projectId);
+                var user = currentUser.getId();
+                var projectMember = memberRepository.findByProjectIdAndUserId(projectId, user)
+                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+                var userRole = projectMember.getRole();
+                if (userRole != ProjectRole.ADMIN && userRole != ProjectRole.MEMBER && userRole != ProjectRole.OWNER) {
+                        throw new InsufficientProjectRoleException();
+                }
 
                 return projectMembers.stream().map(member -> {
-                        var user = member.getUser();
-                        return new ProjectMemberResponse(user.getId(), user.getDisplayName(), user.getEmail(),
+                        var memberUser = member.getUser();
+                        return new ProjectMemberResponse(memberUser.getId(), memberUser.getDisplayName(),
+                                        memberUser.getEmail(),
                                         member.getRole(), member.getJoinedAt());
                 }).toList();
         }
 
         @Transactional
         public ProjectMemberResponse addMemberToProject(UUID projectId, String email) {
-                var userId = currentUser.getId();
-                var members = memberRepository.findByProjectIdAndUserId(projectId, userId)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+                var members = getCurrentUserMembership(projectId);
                 var userRole = members.getRole();
                 if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
                         throw new InsufficientProjectRoleException();
@@ -130,5 +137,38 @@ public class ProjectService {
                 var newUserMember = savedMember.getUser();
                 return new ProjectMemberResponse(newUserMember.getId(), newUserMember.getDisplayName(),
                                 newUserMember.getEmail(), newMember.getRole(), newMember.getJoinedAt());
+        }
+
+        @Transactional
+        public ProjectResponse updateProject(UUID projectId, String name, String description) {
+                var members = getCurrentUserMembership(projectId);
+                var userRole = members.getRole();
+                if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
+                        throw new InsufficientProjectRoleException();
+                }
+                var project = members.getProject();
+                project.update(name, description);
+                return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
+                                project.getCreatedBy().getId(),
+                                project.getCreatedAt());
+
+        }
+
+        @Transactional
+        public void deleteProject(UUID projectId) {
+                var members = getCurrentUserMembership(projectId);
+                var userRole = members.getRole();
+                if (userRole != ProjectRole.OWNER) {
+                        throw new InsufficientProjectRoleException();
+                }
+                var project = members.getProject();
+                projectRepository.delete(project);
+        }
+
+        private ProjectMember getCurrentUserMembership(UUID projectId) {
+                var userId = currentUser.getId();
+                var members = memberRepository.findByProjectIdAndUserId(projectId, userId)
+                                .orElseThrow(() -> new ProjectMemberNotFoundException());
+                return members;
         }
 }

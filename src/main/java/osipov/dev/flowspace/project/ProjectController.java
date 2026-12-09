@@ -4,7 +4,7 @@ import osipov.dev.flowspace.project.dto.AddProjectMemberRequest;
 import osipov.dev.flowspace.project.dto.CreateProjectRequest;
 import osipov.dev.flowspace.project.dto.ProjectMemberResponse;
 import osipov.dev.flowspace.project.dto.ProjectResponse;
-
+import osipov.dev.flowspace.project.dto.UpdateProjectRequest;
 import jakarta.validation.Valid;
 
 import java.util.List;
@@ -55,9 +55,16 @@ public class ProjectController {
         return projectService.addMemberToProject(projectId, request.email());
     }
 
-    // @DeleteMapping("/{id}")
-    // @ResponseStatus(HttpStatus.OK)
-    // public ProjectResponse deleteById(@PathVariable("id") UUID id) {
-    // return projectService.deleteById(id);
-    // }
+    @PatchMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.OK)
+    public ProjectResponse updateProject(@PathVariable("projectId") UUID projectId,
+            @Valid @RequestBody UpdateProjectRequest request) {
+        return projectService.updateProject(projectId, request.name(), request.description());
+    }
+
+    @DeleteMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteById(@PathVariable("projectId") UUID projectId) {
+        projectService.deleteProject(projectId);
+    }
 }

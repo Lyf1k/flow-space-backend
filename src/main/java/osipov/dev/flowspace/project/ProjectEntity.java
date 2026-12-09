@@ -57,6 +57,16 @@ public class ProjectEntity {
         updatedAt = OffsetDateTime.now();
     }
 
+    public void update(String name, String description) {
+        if (name != null) {
+            this.name = name;
+        }
+
+        if (description != null) {
+            this.description = description;
+        }
+    }
+
     public UUID getId() {
         return id;
     }
