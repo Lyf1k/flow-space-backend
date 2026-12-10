@@ -1,6 +1,8 @@
 package osipov.dev.flowspace.shared;
 
 import org.springframework.security.authentication.BadCredentialsException;
+
+import osipov.dev.flowspace.comments.exceptions.CommentNotFoundException;
 import osipov.dev.flowspace.project.exceptions.InsufficientProjectRoleException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberAlreadyExistsException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
@@ -68,6 +70,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(TaskNotFoundException.class)
     public ProblemDetail handleTaskNotFound(TaskNotFoundException exception) {
         return createProblem(HttpStatus.NOT_FOUND, exception.getMessage(), "TASK_NOT_FOUND");
+    }
+
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ProblemDetail handleCommentNotFound(CommentNotFoundException exception) {
+        return createProblem(HttpStatus.NOT_FOUND, exception.getMessage(), "COMMENT_NOT_FOUND");
     }
 
     private ProblemDetail createProblem(
