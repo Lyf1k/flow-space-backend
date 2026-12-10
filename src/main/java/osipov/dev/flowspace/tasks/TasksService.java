@@ -78,10 +78,8 @@ public class TasksService {
         @Transactional(readOnly = true)
         public TaskResponse getTaskById(UUID projectId, UUID taskId) {
                 checkMember(projectId);
-                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
+                var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
+                                .orElseThrow(TaskNotFoundException::new);
 
                 return toResponse(task);
         }
@@ -89,10 +87,8 @@ public class TasksService {
         @Transactional
         public TaskResponse updateTask(UUID projectId, UUID taskId, UpdateTaskRequest request) {
                 checkMember(projectId);
-                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
+                var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
+                                .orElseThrow(TaskNotFoundException::new);
 
                 task.updateDetails(request.title(), request.description(), request.priority(),
                                 request.dueDate());
@@ -102,10 +98,8 @@ public class TasksService {
         @Transactional
         public void delete(UUID projectId, UUID taskId) {
                 checkMember(projectId);
-                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
+                var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
+                                .orElseThrow(TaskNotFoundException::new);
 
                 tasksRepository.delete(task);
 
@@ -114,10 +108,8 @@ public class TasksService {
         @Transactional
         public TaskResponse changeTaskStatus(ChangeTaskStatus status, UUID projectId, UUID taskId) {
                 checkMember(projectId);
-                var task = tasksRepository.findById(taskId).orElseThrow(() -> new TaskNotFoundException());
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
+                var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
+                                .orElseThrow(TaskNotFoundException::new);
                 task.changeStatus(status.status());
                 return toResponse(task);
         }
@@ -125,10 +117,8 @@ public class TasksService {
         @Transactional
         public TaskResponse assignTask(AssignTaskRequest request, UUID projectId, UUID taskId) {
                 checkMember(projectId);
-                var task = tasksRepository.findById(taskId).orElseThrow(TaskNotFoundException::new);
-                if (!task.getProject().getId().equals(projectId)) {
-                        throw new TaskNotFoundException();
-                }
+                var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
+                                .orElseThrow(TaskNotFoundException::new);
                 var assignUser = userRepository.findById(request.assigneeId()).orElseThrow(UserNotFoundException::new);
                 memberRepository.findByProjectIdAndUserId(projectId, assignUser.getId())
                                 .orElseThrow(ProjectMemberNotFoundException::new);
