@@ -16,7 +16,7 @@ import osipov.dev.flowspace.tasks.dto.CreateTaskRequest;
 import osipov.dev.flowspace.tasks.dto.TaskResponse;
 import osipov.dev.flowspace.tasks.dto.UpdateTaskRequest;
 import osipov.dev.flowspace.tasks.exceptions.TaskNotFoundException;
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 import osipov.dev.flowspace.user.UserRepository;
 
 @Service
@@ -44,7 +44,7 @@ public class TasksService {
                                 .orElseThrow(UserNotFoundException::new);
                 var project = member.getProject();
 
-                User assignee = null;
+                UserEntity assignee = null;
                 if (request.assigneeId() != null) {
                         assignee = userRepository.findById(request.assigneeId())
                                         .orElseThrow(UserNotFoundException::new);
@@ -52,7 +52,7 @@ public class TasksService {
                                         .orElseThrow(ProjectMemberNotFoundException::new);
                 }
                 var savedTask = tasksRepository.save(
-                                new Task(
+                                new TaskEntity(
                                                 project,
                                                 assignee,
                                                 createdBy,
@@ -142,7 +142,7 @@ public class TasksService {
                                 .orElseThrow(() -> new ProjectMemberNotFoundException());
         }
 
-        private TaskResponse toResponse(Task task) {
+        private TaskResponse toResponse(TaskEntity task) {
                 return new TaskResponse(task.getId(), task.getTitle(), task.getDescription(),
                                 task.getProject().getId(), task.getAssignee() != null
                                                 ? task.getAssignee().getId()

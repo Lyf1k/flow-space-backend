@@ -2,7 +2,7 @@ package osipov.dev.flowspace.project;
 
 import jakarta.persistence.*;
 
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -23,7 +23,7 @@ public class ProjectEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
-    private User createdBy;
+    private UserEntity createdBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -34,7 +34,7 @@ public class ProjectEntity {
     protected ProjectEntity() {
     }
 
-    public ProjectEntity(String name, String description, User createdBy) {
+    public ProjectEntity(String name, String description, UserEntity createdBy) {
         this.name = name;
         this.description = description;
         this.createdBy = createdBy;
@@ -79,7 +79,7 @@ public class ProjectEntity {
         return description;
     }
 
-    public User getCreatedBy() {
+    public UserEntity getCreatedBy() {
         return createdBy;
     }
 

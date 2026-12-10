@@ -5,6 +5,6 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface TasksRepository extends JpaRepository<Task, UUID> {
-    List<Task> findAllByProject_Id(UUID projectId);
+public interface TasksRepository extends JpaRepository<TaskEntity, UUID> {
+    List<TaskEntity> findAllByProject_Id(UUID projectId);
 }

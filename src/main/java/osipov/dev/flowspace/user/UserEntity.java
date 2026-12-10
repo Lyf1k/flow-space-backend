@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "users")
-public class User {
+public class UserEntity {
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -31,11 +31,11 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected User() {
+    protected UserEntity() {
         // Required by JPA
     }
 
-    public User(
+    public UserEntity(
             String email,
             String passwordHash,
             String displayName) {

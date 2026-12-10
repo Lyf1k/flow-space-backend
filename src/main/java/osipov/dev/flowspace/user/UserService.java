@@ -35,12 +35,12 @@ public class UserService {
 
         String passwordHash = passwordEncoder.encode(request.password());
 
-        User user = new User(
+        UserEntity user = new UserEntity(
                 email,
                 passwordHash,
                 request.displayName().trim());
 
-        User savedUser = userRepository.save(user);
+        UserEntity savedUser = userRepository.save(user);
 
         return new UserResponse(
                 savedUser.getId(),

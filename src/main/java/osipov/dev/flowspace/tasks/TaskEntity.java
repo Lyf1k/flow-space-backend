@@ -15,11 +15,11 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import osipov.dev.flowspace.project.ProjectEntity;
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 
 @Entity
 @Table(name = "tasks")
-public class Task {
+public class TaskEntity {
 
     @Id
     @Column(nullable = false, updatable = false)
@@ -31,11 +31,11 @@ public class Task {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assignee_id")
-    private User assignee;
+    private UserEntity assignee;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
-    private User createdBy;
+    private UserEntity createdBy;
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -63,10 +63,11 @@ public class Task {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder = 0;
 
-    protected Task() {
+    protected TaskEntity() {
     }
 
-    public Task(ProjectEntity project, User assignee, User createdBy, String title, String description,
+    public TaskEntity(ProjectEntity project, UserEntity assignee, UserEntity createdBy, String title,
+            String description,
             TasksPriority priority, OffsetDateTime dueDate) {
         this.project = project;
         this.assignee = assignee;
@@ -120,7 +121,7 @@ public class Task {
         this.priority = priority;
     }
 
-    public void assignTo(User assignee) {
+    public void assignTo(UserEntity assignee) {
         this.assignee = assignee;
     }
 
@@ -144,11 +145,11 @@ public class Task {
         return project;
     }
 
-    public User getAssignee() {
+    public UserEntity getAssignee() {
         return assignee;
     }
 
-    public User getCreatedBy() {
+    public UserEntity getCreatedBy() {
         return createdBy;
     }
 

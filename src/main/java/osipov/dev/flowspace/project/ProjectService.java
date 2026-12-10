@@ -8,9 +8,8 @@ import osipov.dev.flowspace.project.dto.ProjectResponse;
 import osipov.dev.flowspace.project.exceptions.InsufficientProjectRoleException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberAlreadyExistsException;
 import osipov.dev.flowspace.project.exceptions.ProjectMemberNotFoundException;
-import osipov.dev.flowspace.project.exceptions.ProjectNotFoundException;
 import osipov.dev.flowspace.project.exceptions.UserNotFoundException;
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 import osipov.dev.flowspace.user.UserRepository;
 
 import java.util.List;
@@ -43,7 +42,7 @@ public class ProjectService {
         public ProjectResponse create(CreateProjectRequest request) {
                 var userId = currentUser.getId();
 
-                User creator = userRepository.findById(userId)
+                UserEntity creator = userRepository.findById(userId)
                                 .orElseThrow(() -> new UserNotFoundException());
 
                 ProjectEntity project = new ProjectEntity(

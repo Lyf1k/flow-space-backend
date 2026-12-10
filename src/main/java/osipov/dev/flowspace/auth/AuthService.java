@@ -2,7 +2,7 @@ package osipov.dev.flowspace.auth;
 
 import osipov.dev.flowspace.auth.dto.LoginRequest;
 import osipov.dev.flowspace.auth.dto.LoginResponse;
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 import osipov.dev.flowspace.user.UserRepository;
 
 import org.springframework.security.authentication.BadCredentialsException;
@@ -28,7 +28,7 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
 
-        User user = userRepository.findByEmail(email)
+        UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
         if (!passwordEncoder.matches(

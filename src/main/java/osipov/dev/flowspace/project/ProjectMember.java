@@ -2,7 +2,7 @@ package osipov.dev.flowspace.project;
 
 import jakarta.persistence.*;
 
-import osipov.dev.flowspace.user.User;
+import osipov.dev.flowspace.user.UserEntity;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -22,7 +22,7 @@ public class ProjectMember {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    private UserEntity user;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -34,7 +34,7 @@ public class ProjectMember {
     protected ProjectMember() {
     }
 
-    public ProjectMember(ProjectEntity project, User user, ProjectRole role) {
+    public ProjectMember(ProjectEntity project, UserEntity user, ProjectRole role) {
         this.project = project;
         this.user = user;
         this.role = role;
@@ -59,7 +59,7 @@ public class ProjectMember {
         return project;
     }
 
-    public User getUser() {
+    public UserEntity getUser() {
         return user;
     }
 
