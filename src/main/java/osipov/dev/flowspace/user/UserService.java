@@ -1,6 +1,6 @@
 package osipov.dev.flowspace.user;
 
-import osipov.dev.flowspace.auth.dto.RegisterRequest;
+import osipov.dev.flowspace.user.dto.RegisterRequest;
 import osipov.dev.flowspace.user.dto.UserResponse;
 import osipov.dev.flowspace.user.exception.EmailAlreadyExistsException;
 

@@ -1,9 +1,7 @@
 package osipov.dev.flowspace.user;
 
-import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.any;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,16 +13,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import jakarta.transaction.Transactional;
 import osipov.dev.flowspace.user.dto.RegisterRequest;
 import osipov.dev.flowspace.user.dto.UserResponse;
 import osipov.dev.flowspace.user.exception.EmailAlreadyExistsException;
-import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(properties = {
         "app.jwt.secret=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
         "app.jwt.expiration=3600000"
 })
 @Import(UserServiceIntegrationTest.PostgresTestConfiguration.class)
+@Transactional
 public class UserServiceIntegrationTest {
 
     @Autowired

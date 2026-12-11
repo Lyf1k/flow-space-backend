@@ -2,8 +2,8 @@ package osipov.dev.flowspace.auth;
 
 import osipov.dev.flowspace.auth.dto.LoginRequest;
 import osipov.dev.flowspace.auth.dto.LoginResponse;
-import osipov.dev.flowspace.auth.dto.RegisterRequest;
 import osipov.dev.flowspace.user.UserService;
+import osipov.dev.flowspace.user.dto.RegisterRequest;
 import osipov.dev.flowspace.user.dto.UserResponse;
 import jakarta.validation.Valid;
 
