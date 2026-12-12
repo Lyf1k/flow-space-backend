@@ -52,7 +52,7 @@ public class ProjectService {
 
                 ProjectEntity savedProject = projectRepository.save(project);
 
-                ProjectMember owner = new ProjectMember(
+                ProjectMemberEntity owner = new ProjectMemberEntity(
                                 savedProject,
                                 creator,
                                 ProjectRole.OWNER);
@@ -128,7 +128,7 @@ public class ProjectService {
                 if (!existingMembership.isEmpty()) {
                         throw new ProjectMemberAlreadyExistsException();
                 }
-                var newMember = new ProjectMember(
+                var newMember = new ProjectMemberEntity(
                                 members.getProject(),
                                 userToAdd,
                                 ProjectRole.MEMBER);
@@ -164,7 +164,7 @@ public class ProjectService {
                 projectRepository.delete(project);
         }
 
-        private ProjectMember getCurrentUserMembership(UUID projectId) {
+        private ProjectMemberEntity getCurrentUserMembership(UUID projectId) {
                 var userId = currentUser.getId();
                 var members = memberRepository.findByProjectIdAndUserId(projectId, userId)
                                 .orElseThrow(() -> new ProjectMemberNotFoundException());

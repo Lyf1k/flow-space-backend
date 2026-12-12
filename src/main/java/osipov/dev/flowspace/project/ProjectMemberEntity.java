@@ -10,7 +10,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "project_members", uniqueConstraints = @UniqueConstraint(name = "uq_project_member", columnNames = {
         "project_id", "user_id" }))
-public class ProjectMember {
+public class ProjectMemberEntity {
 
     @Id
     @Column(nullable = false, updatable = false)
@@ -31,10 +31,10 @@ public class ProjectMember {
     @Column(name = "joined_at", nullable = false, updatable = false)
     private OffsetDateTime joinedAt;
 
-    protected ProjectMember() {
+    protected ProjectMemberEntity() {
     }
 
-    public ProjectMember(ProjectEntity project, UserEntity user, ProjectRole role) {
+    public ProjectMemberEntity(ProjectEntity project, UserEntity user, ProjectRole role) {
         this.project = project;
         this.user = user;
         this.role = role;

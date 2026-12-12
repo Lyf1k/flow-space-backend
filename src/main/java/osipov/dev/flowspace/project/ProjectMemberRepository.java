@@ -7,13 +7,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ProjectMemberRepository
-                extends JpaRepository<ProjectMember, UUID> {
+                extends JpaRepository<ProjectMemberEntity, UUID> {
 
-        Optional<ProjectMember> findByProjectIdAndUserId(
+        Optional<ProjectMemberEntity> findByProjectIdAndUserId(
                         UUID projectId,
                         UUID userId);
 
-        List<ProjectMember> findAllByUser_Id(UUID userId);
+        List<ProjectMemberEntity> findAllByUser_Id(UUID userId);
 
-        List<ProjectMember> findProjectMembersByProjectId(UUID projectId);
+        List<ProjectMemberEntity> findProjectMembersByProjectId(UUID projectId);
 }

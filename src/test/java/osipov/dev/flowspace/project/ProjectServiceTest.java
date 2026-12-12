@@ -80,10 +80,10 @@ public class ProjectServiceTest {
         assertThat(savedProject.getName()).isEqualTo("Test name");
         assertThat(savedProject.getDescription()).isEqualTo("Test description");
 
-        ArgumentCaptor<ProjectMember> captor2 = ArgumentCaptor.forClass(ProjectMember.class);
+        ArgumentCaptor<ProjectMemberEntity> captor2 = ArgumentCaptor.forClass(ProjectMemberEntity.class);
         verify(memberRepository).save(captor2.capture());
 
-        ProjectMember member = captor2.getValue();
+        ProjectMemberEntity member = captor2.getValue();
 
         assertThat(member.getRole()).isEqualTo(ProjectRole.OWNER);
         assertThat(member.getUser()).isSameAs(creator);
@@ -118,8 +118,8 @@ public class ProjectServiceTest {
         ProjectEntity project2 = mock(ProjectEntity.class);
         UserEntity creator1 = mock(UserEntity.class);
         UserEntity creator2 = mock(UserEntity.class);
-        ProjectMember member1 = mock(ProjectMember.class);
-        ProjectMember member2 = mock(ProjectMember.class);
+        ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
+        ProjectMemberEntity member2 = mock(ProjectMemberEntity.class);
         UUID userId = UUID.randomUUID();
 
         when(creator1.getId()).thenReturn(creatorId1);
@@ -167,7 +167,7 @@ public class ProjectServiceTest {
     @Test
     void shouldReturnEmptyList() {
         UUID userId = UUID.randomUUID();
-        List<ProjectMember> list = List.of();
+        List<ProjectMemberEntity> list = List.of();
         when(currentUser.getId()).thenReturn(userId);
         when(memberRepository.findAllByUser_Id(userId)).thenReturn(list);
 
@@ -188,7 +188,7 @@ public class ProjectServiceTest {
 
         UserEntity user = mock(UserEntity.class);
         ProjectEntity project = mock(ProjectEntity.class);
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
 
         when(user.getId()).thenReturn(creatorId);
         when(currentUser.getId()).thenReturn(userId);
@@ -237,10 +237,10 @@ public class ProjectServiceTest {
         UUID projectId = UUID.randomUUID();
         ProjectRole roleMember = ProjectRole.MEMBER;
 
-        ProjectMember currentUserMembership = mock(ProjectMember.class);
-        ProjectMember projectMember_1 = mock(ProjectMember.class);
-        ProjectMember projectMember_2 = mock(ProjectMember.class);
-        ProjectMember projectMember_3 = mock(ProjectMember.class);
+        ProjectMemberEntity currentUserMembership = mock(ProjectMemberEntity.class);
+        ProjectMemberEntity projectMember_1 = mock(ProjectMemberEntity.class);
+        ProjectMemberEntity projectMember_2 = mock(ProjectMemberEntity.class);
+        ProjectMemberEntity projectMember_3 = mock(ProjectMemberEntity.class);
 
         UserEntity user1 = mock(UserEntity.class);
         UserEntity user2 = mock(UserEntity.class);
@@ -313,7 +313,7 @@ public class ProjectServiceTest {
 
         ProjectEntity project = mock(ProjectEntity.class);
 
-        ProjectMember memberCurrentOwner = mock(ProjectMember.class);
+        ProjectMemberEntity memberCurrentOwner = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(currentUserOwnerId);
 
@@ -328,7 +328,7 @@ public class ProjectServiceTest {
                 .thenReturn(Optional.of(memberCurrentOwner));
         when(memberRepository.findByProjectIdAndUserId(projectId, toAddId))
                 .thenReturn(Optional.empty());
-        when(memberRepository.save(any(ProjectMember.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(memberRepository.save(any(ProjectMemberEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(userRepository.findByEmail(toAdd.getEmail()))
                 .thenReturn(Optional.of(toAdd));
 
@@ -339,9 +339,9 @@ public class ProjectServiceTest {
         assertThat(response.displayName()).isEqualTo("Test to add user");
         assertThat(response.role()).isEqualTo(ProjectRole.MEMBER);
 
-        ArgumentCaptor<ProjectMember> captor = ArgumentCaptor.forClass(ProjectMember.class);
+        ArgumentCaptor<ProjectMemberEntity> captor = ArgumentCaptor.forClass(ProjectMemberEntity.class);
         verify(memberRepository).save(captor.capture());
-        ProjectMember savedMember = captor.getValue();
+        ProjectMemberEntity savedMember = captor.getValue();
 
         assertThat(savedMember.getRole()).isEqualTo(ProjectRole.MEMBER);
         assertThat(savedMember.getUser()).isSameAs(toAdd);
@@ -354,7 +354,7 @@ public class ProjectServiceTest {
 
         UserEntity toAdd = mock(UserEntity.class);
 
-        ProjectMember memberCurrentOwner = mock(ProjectMember.class);
+        ProjectMemberEntity memberCurrentOwner = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(userId);
 
@@ -365,7 +365,7 @@ public class ProjectServiceTest {
 
         assertThatThrownBy(() -> projectService.addMemberToProject(projectId, toAdd.getEmail()))
                 .isInstanceOf(InsufficientProjectRoleException.class);
-        verify(memberRepository, never()).save(any(ProjectMember.class));
+        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
     }
 
     @Test
@@ -380,7 +380,7 @@ public class ProjectServiceTest {
 
         assertThatThrownBy(() -> projectService.addMemberToProject(projectId, "test@email.comm"))
                 .isInstanceOf(ProjectMemberNotFoundException.class);
-        verify(memberRepository, never()).save(any(ProjectMember.class));
+        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
         verify(userRepository, never()).findByEmail(any(String.class));
     }
 
@@ -389,7 +389,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
         when(currentUser.getId()).thenReturn(userId);
         when(member.getRole()).thenReturn(ProjectRole.OWNER);
 
@@ -398,7 +398,7 @@ public class ProjectServiceTest {
         assertThatThrownBy(() -> projectService.addMemberToProject(projectId, "test@EXAMPLE.com"))
                 .isInstanceOf(UserNotFoundException.class);
 
-        verify(memberRepository, never()).save(any(ProjectMember.class));
+        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
     }
 
     @Test
@@ -409,8 +409,8 @@ public class ProjectServiceTest {
 
         UserEntity user2 = mock(UserEntity.class);
 
-        ProjectMember member = mock(ProjectMember.class);
-        ProjectMember member2 = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
+        ProjectMemberEntity member2 = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(userId);
         when(member.getRole()).thenReturn(ProjectRole.OWNER);
@@ -423,7 +423,7 @@ public class ProjectServiceTest {
         assertThatThrownBy(() -> projectService.addMemberToProject(projectId, "test@EXAMPLE.com"))
                 .isInstanceOf(ProjectMemberAlreadyExistsException.class);
 
-        verify(memberRepository, never()).save(any(ProjectMember.class));
+        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
     }
 
     @Test
@@ -436,7 +436,7 @@ public class ProjectServiceTest {
 
         ProjectEntity project = mock(ProjectEntity.class);
 
-        ProjectMember memberCurrentOwner = mock(ProjectMember.class);
+        ProjectMemberEntity memberCurrentOwner = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(currentUserOwnerId);
 
@@ -451,7 +451,7 @@ public class ProjectServiceTest {
                 .thenReturn(Optional.of(memberCurrentOwner));
         when(memberRepository.findByProjectIdAndUserId(projectId, toAddId))
                 .thenReturn(Optional.empty());
-        when(memberRepository.save(any(ProjectMember.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(memberRepository.save(any(ProjectMemberEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(userRepository.findByEmail(toAdd.getEmail()))
                 .thenReturn(Optional.of(toAdd));
 
@@ -462,7 +462,7 @@ public class ProjectServiceTest {
         assertThat(response.displayName()).isEqualTo("Test to add user");
         assertThat(response.role()).isEqualTo(ProjectRole.MEMBER);
 
-        ArgumentCaptor<ProjectMember> captor = ArgumentCaptor.forClass(ProjectMember.class);
+        ArgumentCaptor<ProjectMemberEntity> captor = ArgumentCaptor.forClass(ProjectMemberEntity.class);
         verify(memberRepository).save(captor.capture());
         var savedMember = captor.getValue();
 
@@ -477,7 +477,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member1 = mock(ProjectMember.class);
+        ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
 
         UserEntity user = mock(UserEntity.class);
 
@@ -505,7 +505,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member1 = mock(ProjectMember.class);
+        ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
 
         UserEntity user = mock(UserEntity.class);
 
@@ -533,7 +533,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(userId);
 
@@ -551,7 +551,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
 
         ProjectEntity project = mock(ProjectEntity.class);
 
@@ -571,7 +571,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
         ProjectEntity project = mock(ProjectEntity.class);
 
         when(member.getProject()).thenReturn(project);
@@ -591,7 +591,7 @@ public class ProjectServiceTest {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
 
-        ProjectMember member = mock(ProjectMember.class);
+        ProjectMemberEntity member = mock(ProjectMemberEntity.class);
 
         when(currentUser.getId()).thenReturn(userId);
 
