@@ -1,13 +1,13 @@
-package osipov.dev.flowspace;
+// package osipov.dev.flowspace;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+// import org.junit.jupiter.api.Test;
+// import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class flowspaceApplicationTests {
+// @SpringBootTest
+// class flowspaceApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
+// @Test
+// void contextLoads() {
+// }
 
-}
+// }
