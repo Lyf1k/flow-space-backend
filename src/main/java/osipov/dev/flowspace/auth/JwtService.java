@@ -12,7 +12,6 @@ import io.jsonwebtoken.io.Decoders;
 import javax.crypto.SecretKey;
 
 import io.jsonwebtoken.security.Keys;
-import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
