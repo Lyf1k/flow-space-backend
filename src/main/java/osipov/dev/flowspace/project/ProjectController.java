@@ -49,13 +49,14 @@ public class ProjectController {
     }
 
     @PostMapping("/{projectId}/members")
+    @ResponseStatus(HttpStatus.OK)
     public ProjectMemberResponse addMemberToProject(@PathVariable UUID projectId,
             @Valid @RequestBody AddProjectMemberRequest request) {
         return projectService.addMemberToProject(projectId, request.email());
     }
 
     @PatchMapping("/{projectId}")
-    @ResponseStatus(HttpStatus.OK)
+    @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse updateProject(@PathVariable("projectId") UUID projectId,
             @Valid @RequestBody UpdateProjectRequest request) {
         return projectService.updateProject(projectId, request.name(), request.description());
