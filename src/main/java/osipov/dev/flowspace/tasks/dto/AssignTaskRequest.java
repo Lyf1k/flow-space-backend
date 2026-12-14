@@ -2,10 +2,10 @@ package osipov.dev.flowspace.tasks.dto;
 
 import java.util.UUID;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 
 public record AssignTaskRequest(
-                @NotNull UUID assigneeId
+        @NotBlank UUID assigneeId
 
 ) {
 }

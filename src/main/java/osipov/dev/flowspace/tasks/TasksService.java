@@ -119,10 +119,17 @@ public class TasksService {
                 checkMember(projectId);
                 var task = tasksRepository.findByIdAndProject_Id(taskId, projectId)
                                 .orElseThrow(TaskNotFoundException::new);
-                var assignUser = userRepository.findById(request.assigneeId()).orElseThrow(UserNotFoundException::new);
-                memberRepository.findByProjectIdAndUserId(projectId, assignUser.getId())
-                                .orElseThrow(ProjectMemberNotFoundException::new);
-                task.assignTo(assignUser);
+                if (request.assigneeId() == null) {
+                        task.assignTo(null);
+                } else {
+                        var assignUser = userRepository.findById(request.assigneeId())
+                                        .orElseThrow(UserNotFoundException::new);
+
+                        memberRepository.findByProjectIdAndUserId(projectId, assignUser.getId())
+                                        .orElseThrow(ProjectMemberNotFoundException::new);
+
+                        task.assignTo(assignUser);
+                }
                 return toResponse(task);
         }
 
