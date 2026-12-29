@@ -56,7 +56,7 @@ public class ProjectController {
     }
 
     @PatchMapping("/{projectId}")
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.OK)
     public ProjectResponse updateProject(@PathVariable("projectId") UUID projectId,
             @Valid @RequestBody UpdateProjectRequest request) {
         return projectService.updateProject(projectId, request.name(), request.description());

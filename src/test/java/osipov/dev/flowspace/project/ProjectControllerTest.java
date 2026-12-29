@@ -237,7 +237,7 @@ public class ProjectControllerTest {
                                                                         "description": "Test description"
                                                                     }
                                                                 """))
-                                .andExpect(status().isCreated())
+                                .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(projectId.toString()))
                                 .andExpect(jsonPath("$.name").value("Test name"))
                                 .andExpect(jsonPath("$.description").value("Test description"))

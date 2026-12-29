@@ -16,6 +16,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -105,60 +107,94 @@ public class ProjectServiceTest {
 
         @Test
         void shouldGetAllProjects() {
+                UUID userId = UUID.randomUUID();
+
                 UUID projectId1 = UUID.randomUUID();
                 UUID projectId2 = UUID.randomUUID();
+
                 UUID creatorId1 = UUID.randomUUID();
                 UUID creatorId2 = UUID.randomUUID();
-                OffsetDateTime dateTimePorject1 = OffsetDateTime.now();
-                OffsetDateTime dateTimePorject2 = OffsetDateTime.now();
+
+                OffsetDateTime createdAt1 = OffsetDateTime.now();
+                OffsetDateTime createdAt2 = OffsetDateTime.now();
+
                 ProjectEntity project1 = mock(ProjectEntity.class);
                 ProjectEntity project2 = mock(ProjectEntity.class);
+
                 UserEntity creator1 = mock(UserEntity.class);
                 UserEntity creator2 = mock(UserEntity.class);
+
                 ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
                 ProjectMemberEntity member2 = mock(ProjectMemberEntity.class);
-                UUID userId = UUID.randomUUID();
+
+                ProjectStatsProjection stats1 = mock(ProjectStatsProjection.class);
+                ProjectStatsProjection stats2 = mock(ProjectStatsProjection.class);
+
+                when(currentUser.getId()).thenReturn(userId);
 
                 when(creator1.getId()).thenReturn(creatorId1);
                 when(creator2.getId()).thenReturn(creatorId2);
 
                 when(project1.getId()).thenReturn(projectId1);
-                when(project1.getDescription()).thenReturn("Test description 1");
                 when(project1.getName()).thenReturn("Test name 1");
+                when(project1.getDescription()).thenReturn("Test description 1");
                 when(project1.getCreatedBy()).thenReturn(creator1);
-                when(project1.getCreatedAt()).thenReturn(dateTimePorject1);
+                when(project1.getCreatedAt()).thenReturn(createdAt1);
+                when(project1.isArchived()).thenReturn(false);
 
                 when(project2.getId()).thenReturn(projectId2);
-                when(project2.getDescription()).thenReturn("Test description 2");
                 when(project2.getName()).thenReturn("Test name 2");
+                when(project2.getDescription()).thenReturn("Test description 2");
                 when(project2.getCreatedBy()).thenReturn(creator2);
-                when(project2.getCreatedAt()).thenReturn(dateTimePorject2);
-
-                when(currentUser.getId()).thenReturn(userId);
+                when(project2.getCreatedAt()).thenReturn(createdAt2);
+                when(project2.isArchived()).thenReturn(false);
 
                 when(member1.getProject()).thenReturn(project1);
                 when(member2.getProject()).thenReturn(project2);
 
-                when(memberRepository.findAllByUser_Id(userId)).thenReturn(List.of(member1, member2));
+                when(memberRepository.findAllByUser_Id(userId))
+                                .thenReturn(List.of(member1, member2));
+
+                when(stats1.getProjectId()).thenReturn(projectId1);
+                when(stats1.getTotalTasks()).thenReturn(10L);
+                when(stats1.getCompletedTasks()).thenReturn(5L);
+                when(stats1.getMembersCount()).thenReturn(3L);
+
+                when(stats2.getProjectId()).thenReturn(projectId2);
+                when(stats2.getTotalTasks()).thenReturn(4L);
+                when(stats2.getCompletedTasks()).thenReturn(4L);
+                when(stats2.getMembersCount()).thenReturn(2L);
+
+                when(projectRepository.findStatsByProjectIds(List.of(projectId1, projectId2)))
+                                .thenReturn(List.of(stats1, stats2));
 
                 List<ProjectResponse> actual = projectService.getAll();
 
                 assertThat(actual).hasSize(2);
 
-                var projectResponse_1 = actual.getFirst();
-                var projectResponse_2 = actual.getLast();
+                var response1 = actual.get(0);
+                var response2 = actual.get(1);
 
-                assertThat(projectResponse_1.name()).isEqualTo(project1.getName());
-                assertThat(projectResponse_1.id()).isEqualTo(project1.getId());
-                assertThat(projectResponse_1.createdAt()).isEqualTo(project1.getCreatedAt());
-                assertThat(projectResponse_1.createdBy()).isSameAs(creator1.getId());
+                assertThat(response1.id()).isEqualTo(projectId1);
+                assertThat(response1.name()).isEqualTo("Test name 1");
+                assertThat(response1.createdAt()).isEqualTo(createdAt1);
+                assertThat(response1.createdBy()).isEqualTo(creatorId1);
+                assertThat(response1.totalTasks()).isEqualTo(10L);
+                assertThat(response1.completedTasks()).isEqualTo(5L);
+                assertThat(response1.membersCount()).isEqualTo(3L);
+                assertThat(response1.progress()).isEqualTo(0.5);
 
-                assertThat(projectResponse_2.name()).isEqualTo(project2.getName());
-                assertThat(projectResponse_2.id()).isEqualTo(project2.getId());
-                assertThat(projectResponse_2.createdAt()).isEqualTo(project2.getCreatedAt());
-                assertThat(projectResponse_2.createdBy()).isSameAs(creator2.getId());
+                assertThat(response2.id()).isEqualTo(projectId2);
+                assertThat(response2.name()).isEqualTo("Test name 2");
+                assertThat(response2.createdAt()).isEqualTo(createdAt2);
+                assertThat(response2.createdBy()).isEqualTo(creatorId2);
+                assertThat(response2.totalTasks()).isEqualTo(4L);
+                assertThat(response2.completedTasks()).isEqualTo(4L);
+                assertThat(response2.membersCount()).isEqualTo(2L);
+                assertThat(response2.progress()).isEqualTo(1.0);
 
                 verify(memberRepository).findAllByUser_Id(userId);
+                verify(projectRepository).findStatsByProjectIds(List.of(projectId1, projectId2));
         }
 
         @Test
@@ -186,6 +222,7 @@ public class ProjectServiceTest {
                 UserEntity user = mock(UserEntity.class);
                 ProjectEntity project = mock(ProjectEntity.class);
                 ProjectMemberEntity member = mock(ProjectMemberEntity.class);
+                ProjectStatsProjection stats = mock(ProjectStatsProjection.class);
 
                 when(user.getId()).thenReturn(creatorId);
                 when(currentUser.getId()).thenReturn(userId);
@@ -195,17 +232,33 @@ public class ProjectServiceTest {
                 when(project.getName()).thenReturn("Test project 1");
                 when(project.getDescription()).thenReturn("Test description 1");
                 when(project.getCreatedAt()).thenReturn(createdAt);
+                when(project.isArchived()).thenReturn(false);
 
                 when(member.getProject()).thenReturn(project);
 
-                when(memberRepository.findByProjectIdAndUserId(projectId, userId)).thenReturn(Optional.of(member));
+                when(memberRepository.findByProjectIdAndUserId(projectId, userId))
+                                .thenReturn(Optional.of(member));
+
+                when(stats.getProjectId()).thenReturn(projectId);
+                when(stats.getTotalTasks()).thenReturn(5L);
+                when(stats.getCompletedTasks()).thenReturn(2L);
+                when(stats.getMembersCount()).thenReturn(3L);
+
+                when(projectRepository.findStatsByProjectIds(List.of(projectId)))
+                                .thenReturn(List.of(stats));
 
                 ProjectResponse response = projectService.getById(projectId);
-                assertThat(response.id()).isEqualTo(project.getId());
-                assertThat(response.name()).isEqualTo(project.getName());
-                assertThat(response.description()).isEqualTo(project.getDescription());
-                assertThat(response.createdAt()).isEqualTo(project.getCreatedAt());
-                assertThat(response.createdBy()).isSameAs(project.getCreatedBy().getId());
+
+                assertThat(response.id()).isEqualTo(projectId);
+                assertThat(response.name()).isEqualTo("Test project 1");
+                assertThat(response.description()).isEqualTo("Test description 1");
+                assertThat(response.createdAt()).isEqualTo(createdAt);
+                assertThat(response.createdBy()).isEqualTo(creatorId);
+                assertThat(response.archived()).isFalse();
+                assertThat(response.totalTasks()).isEqualTo(5L);
+                assertThat(response.completedTasks()).isEqualTo(2L);
+                assertThat(response.membersCount()).isEqualTo(3L);
+                assertThat(response.progress()).isEqualTo(0.4);
         }
 
         @Test
@@ -268,7 +321,6 @@ public class ProjectServiceTest {
                 when(projectMember_1.getRole()).thenReturn(roleMember);
                 when(projectMember_2.getRole()).thenReturn(roleMember);
                 when(projectMember_3.getRole()).thenReturn(roleMember);
-                when(currentUserMembership.getRole()).thenReturn(roleMember);
 
                 when(memberRepository.findProjectMembersByProjectId(projectId))
                                 .thenReturn(List.of(projectMember_1, projectMember_2, projectMember_3));
@@ -294,8 +346,8 @@ public class ProjectServiceTest {
 
                 when(currentUser.getId()).thenReturn(userId);
 
-                when(memberRepository.findByProjectIdAndUserId(projectId, userId)).thenReturn(Optional.empty());
-                when(memberRepository.findProjectMembersByProjectId(projectId)).thenReturn(List.of());
+                when(memberRepository.findByProjectIdAndUserId(projectId, userId))
+                                .thenReturn(Optional.empty());
 
                 assertThatThrownBy(() -> projectService.getProjectMembersByProjectId(projectId))
                                 .isInstanceOf(ProjectMemberNotFoundException.class);
@@ -473,23 +525,38 @@ public class ProjectServiceTest {
                 assertThat(savedMember.getUser()).isSameAs(toAdd);
         }
 
-        @Test
-        void shouldUpdateProjectWhenUserIsOwner() {
+        @ParameterizedTest
+        @EnumSource(value = ProjectRole.class, names = { "OWNER", "ADMIN" })
+        void shouldUpdateProjectWhenUserHasSufficientRole(ProjectRole role) {
                 UUID userId = UUID.randomUUID();
                 UUID projectId = UUID.randomUUID();
 
-                ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
-
+                ProjectMemberEntity member = mock(ProjectMemberEntity.class);
                 UserEntity user = mock(UserEntity.class);
 
-                ProjectEntity project = new ProjectEntity("Project 1", "Description 1", user);
+                ProjectEntity project = new ProjectEntity(
+                                "Project 1",
+                                "Description 1",
+                                user);
+
+                ProjectStatsProjection stats = mock(ProjectStatsProjection.class);
 
                 when(currentUser.getId()).thenReturn(userId);
 
-                when(member1.getRole()).thenReturn(ProjectRole.OWNER);
-                when(member1.getProject()).thenReturn(project);
+                when(member.getRole()).thenReturn(role);
+                when(member.getProject()).thenReturn(project);
 
-                when(memberRepository.findByProjectIdAndUserId(projectId, userId)).thenReturn(Optional.of(member1));
+                when(memberRepository.findByProjectIdAndUserId(projectId, userId))
+                                .thenReturn(Optional.of(member));
+
+                when(stats.getProjectId()).thenReturn(projectId);
+                when(stats.getTotalTasks()).thenReturn(0L);
+                when(stats.getCompletedTasks()).thenReturn(0L);
+                when(stats.getMembersCount()).thenReturn(1L);
+
+                when(projectRepository.findStatsByProjectIds(List.of(projectId)))
+                                .thenReturn(List.of(stats));
+
                 ProjectResponse response = projectService.updateProject(
                                 projectId,
                                 "Project 2",
@@ -497,36 +564,30 @@ public class ProjectServiceTest {
 
                 assertThat(response.name()).isEqualTo("Project 2");
                 assertThat(response.description()).isEqualTo("Description 2");
-                assertThat(project.getName()).isEqualTo("Project 2");
-                assertThat(project.getDescription()).isEqualTo("Description 2");
+                assertThat(response.totalTasks()).isZero();
+                assertThat(response.completedTasks()).isZero();
+                assertThat(response.membersCount()).isEqualTo(1L);
         }
 
         @Test
-        void shouldUpdateProjectWhenUserIsAdmin() {
+        void shouldThrowExceptionWhenUserIsMemberAndTriesToUpdateProject() {
                 UUID userId = UUID.randomUUID();
                 UUID projectId = UUID.randomUUID();
 
-                ProjectMemberEntity member1 = mock(ProjectMemberEntity.class);
-
-                UserEntity user = mock(UserEntity.class);
-
-                ProjectEntity project = new ProjectEntity("Project 1", "Description 1", user);
+                ProjectMemberEntity member = mock(ProjectMemberEntity.class);
 
                 when(currentUser.getId()).thenReturn(userId);
+                when(member.getRole()).thenReturn(ProjectRole.MEMBER);
 
-                when(member1.getRole()).thenReturn(ProjectRole.ADMIN);
-                when(member1.getProject()).thenReturn(project);
+                when(memberRepository.findByProjectIdAndUserId(projectId, userId))
+                                .thenReturn(Optional.of(member));
 
-                when(memberRepository.findByProjectIdAndUserId(projectId, userId)).thenReturn(Optional.of(member1));
-                ProjectResponse response = projectService.updateProject(
+                assertThatThrownBy(() -> projectService.updateProject(
                                 projectId,
                                 "Project 2",
-                                "Description 2");
+                                "Description 2")).isInstanceOf(InsufficientProjectRoleException.class);
 
-                assertThat(response.name()).isEqualTo("Project 2");
-                assertThat(response.description()).isEqualTo("Description 2");
-                assertThat(project.getName()).isEqualTo("Project 2");
-                assertThat(project.getDescription()).isEqualTo("Description 2");
+                verify(projectRepository, never()).findStatsByProjectIds(any());
         }
 
         @Test
