@@ -5,9 +5,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record ProjectResponse(
-        UUID id,
-        String name,
-        String description,
-        UUID createdBy,
-        OffsetDateTime createdAt) {
+                UUID id,
+                String name,
+                String description,
+                UUID createdBy,
+                OffsetDateTime createdAt,
+                double progress,
+                long totalTasks,
+                long completedTasks,
+                long membersCount,
+                boolean archived) {
 }

@@ -14,7 +14,10 @@ import osipov.dev.flowspace.user.UserRepository;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +46,7 @@ public class ProjectService {
                 var userId = currentUser.getId();
 
                 UserEntity creator = userRepository.findById(userId)
-                                .orElseThrow(() -> new UserNotFoundException());
+                                .orElseThrow(UserNotFoundException::new);
 
                 ProjectEntity project = new ProjectEntity(
                                 request.name().trim(),
@@ -59,115 +62,200 @@ public class ProjectService {
 
                 memberRepository.save(owner);
 
-                return new ProjectResponse(
-                                savedProject.getId(),
-                                savedProject.getName(),
-                                savedProject.getDescription(),
-                                creator.getId(),
-                                savedProject.getCreatedAt());
+                return toProjectResponse(savedProject, emptyStats());
         }
 
+        @Transactional(readOnly = true)
         public List<ProjectResponse> getAll() {
                 var userId = currentUser.getId();
                 var members = memberRepository.findAllByUser_Id(userId);
 
-                return members.stream().map(member -> {
-                        var project = member.getProject();
+                var projects = members.stream()
+                                .map(ProjectMemberEntity::getProject)
+                                .toList();
 
-                        return new ProjectResponse(
-                                        project.getId(),
-                                        project.getName(),
-                                        project.getDescription(),
-                                        project.getCreatedBy().getId(),
-                                        project.getCreatedAt());
-                }).toList();
+                if (projects.isEmpty()) {
+                        return List.of();
+                }
+
+                var projectIds = projects.stream()
+                                .map(ProjectEntity::getId)
+                                .toList();
+
+                var statsByProjectId = loadStats(projectIds);
+
+                return projects.stream()
+                                .map(project -> toProjectResponse(
+                                                project,
+                                                statsByProjectId.get(project.getId())))
+                                .toList();
         }
 
+        @Transactional(readOnly = true)
         public ProjectResponse getById(UUID id) {
-                var userId = currentUser.getId();
-                var projectMember = memberRepository.findByProjectIdAndUserId(id, userId)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
-
+                var projectMember = getCurrentUserMembership(id);
                 var project = projectMember.getProject();
+
+                var stats = loadStats(List.of(id)).get(id);
+
+                return toProjectResponse(project, stats);
+        }
+
+        @Transactional(readOnly = true)
+        public List<ProjectMemberResponse> getProjectMembersByProjectId(UUID projectId) {
+                getCurrentUserMembership(projectId);
+
+                var projectMembers = memberRepository
+                                .findProjectMembersByProjectId(projectId);
+
+                return projectMembers.stream()
+                                .map(member -> {
+                                        var memberUser = member.getUser();
+
+                                        return new ProjectMemberResponse(
+                                                        memberUser.getId(),
+                                                        memberUser.getDisplayName(),
+                                                        memberUser.getEmail(),
+                                                        member.getRole(),
+                                                        member.getJoinedAt());
+                                })
+                                .toList();
+        }
+
+        @Transactional
+        public ProjectMemberResponse addMemberToProject(UUID projectId, String email) {
+                var membership = getCurrentUserMembership(projectId);
+
+                var userRole = membership.getRole();
+
+                if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
+                        throw new InsufficientProjectRoleException();
+                }
+
+                var userToAdd = userRepository
+                                .findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                                .orElseThrow(UserNotFoundException::new);
+
+                var existingMembership = memberRepository
+                                .findByProjectIdAndUserId(projectId, userToAdd.getId());
+
+                if (existingMembership.isPresent()) {
+                        throw new ProjectMemberAlreadyExistsException();
+                }
+
+                var newMember = new ProjectMemberEntity(
+                                membership.getProject(),
+                                userToAdd,
+                                ProjectRole.MEMBER);
+
+                var savedMember = memberRepository.save(newMember);
+                var newUser = savedMember.getUser();
+
+                return new ProjectMemberResponse(
+                                newUser.getId(),
+                                newUser.getDisplayName(),
+                                newUser.getEmail(),
+                                savedMember.getRole(),
+                                savedMember.getJoinedAt());
+        }
+
+        @Transactional
+        public ProjectResponse updateProject(
+                        UUID projectId,
+                        String name,
+                        String description) {
+
+                var membership = getCurrentUserMembership(projectId);
+
+                var userRole = membership.getRole();
+
+                if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
+                        throw new InsufficientProjectRoleException();
+                }
+
+                var project = membership.getProject();
+
+                project.update(name, description);
+
+                var stats = loadStats(List.of(projectId)).get(projectId);
+
+                return toProjectResponse(project, stats);
+        }
+
+        @Transactional
+        public void deleteProject(UUID projectId) {
+                var membership = getCurrentUserMembership(projectId);
+
+                if (membership.getRole() != ProjectRole.OWNER) {
+                        throw new InsufficientProjectRoleException();
+                }
+
+                projectRepository.delete(membership.getProject());
+        }
+
+        private Map<UUID, ProjectStatsProjection> loadStats(
+                        List<UUID> projectIds) {
+
+                return projectRepository.findStatsByProjectIds(projectIds)
+                                .stream()
+                                .collect(Collectors.toMap(
+                                                ProjectStatsProjection::getProjectId,
+                                                Function.identity()));
+        }
+
+        private ProjectResponse toProjectResponse(
+                        ProjectEntity project,
+                        ProjectStatsProjection stats) {
+
+                long totalTasks = stats.getTotalTasks();
+                long completedTasks = stats.getCompletedTasks();
+                long membersCount = stats.getMembersCount();
+
+                double progress = totalTasks == 0
+                                ? 0.0
+                                : (double) completedTasks / totalTasks;
+
                 return new ProjectResponse(
                                 project.getId(),
                                 project.getName(),
                                 project.getDescription(),
                                 project.getCreatedBy().getId(),
-                                project.getCreatedAt());
+                                project.getCreatedAt(),
+                                progress,
+                                totalTasks,
+                                completedTasks,
+                                membersCount,
+                                project.isArchived());
         }
 
-        public List<ProjectMemberResponse> getProjectMembersByProjectId(UUID projectId) {
-                var projectMembers = memberRepository.findProjectMembersByProjectId(projectId);
-                var user = currentUser.getId();
-                var projectMember = memberRepository.findByProjectIdAndUserId(projectId, user)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
-                var userRole = projectMember.getRole();
-                if (userRole != ProjectRole.ADMIN && userRole != ProjectRole.MEMBER && userRole != ProjectRole.OWNER) {
-                        throw new InsufficientProjectRoleException();
-                }
+        private ProjectStatsProjection emptyStats() {
+                return new ProjectStatsProjection() {
+                        @Override
+                        public UUID getProjectId() {
+                                return null;
+                        }
 
-                return projectMembers.stream().map(member -> {
-                        var memberUser = member.getUser();
-                        return new ProjectMemberResponse(memberUser.getId(), memberUser.getDisplayName(),
-                                        memberUser.getEmail(),
-                                        member.getRole(), member.getJoinedAt());
-                }).toList();
-        }
+                        @Override
+                        public Long getTotalTasks() {
+                                return 0L;
+                        }
 
-        @Transactional
-        public ProjectMemberResponse addMemberToProject(UUID projectId, String email) {
-                var members = getCurrentUserMembership(projectId);
-                var userRole = members.getRole();
-                if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
-                        throw new InsufficientProjectRoleException();
-                }
-                var userToAdd = userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
-                                .orElseThrow(() -> new UserNotFoundException());
-                var existingMembership = memberRepository.findByProjectIdAndUserId(projectId, userToAdd.getId());
-                if (!existingMembership.isEmpty()) {
-                        throw new ProjectMemberAlreadyExistsException();
-                }
-                var newMember = new ProjectMemberEntity(
-                                members.getProject(),
-                                userToAdd,
-                                ProjectRole.MEMBER);
-                var savedMember = memberRepository.save(newMember);
-                var newUserMember = savedMember.getUser();
-                return new ProjectMemberResponse(newUserMember.getId(), newUserMember.getDisplayName(),
-                                newUserMember.getEmail(), newMember.getRole(), newMember.getJoinedAt());
-        }
+                        @Override
+                        public Long getCompletedTasks() {
+                                return 0L;
+                        }
 
-        @Transactional
-        public ProjectResponse updateProject(UUID projectId, String name, String description) {
-                var members = getCurrentUserMembership(projectId);
-                var userRole = members.getRole();
-                if (userRole != ProjectRole.OWNER && userRole != ProjectRole.ADMIN) {
-                        throw new InsufficientProjectRoleException();
-                }
-                var project = members.getProject();
-                project.update(name, description);
-                return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
-                                project.getCreatedBy().getId(),
-                                project.getCreatedAt());
-
-        }
-
-        @Transactional
-        public void deleteProject(UUID projectId) {
-                var members = getCurrentUserMembership(projectId);
-                var userRole = members.getRole();
-                if (userRole != ProjectRole.OWNER) {
-                        throw new InsufficientProjectRoleException();
-                }
-                var project = members.getProject();
-                projectRepository.delete(project);
+                        @Override
+                        public Long getMembersCount() {
+                                return 1L;
+                        }
+                };
         }
 
         private ProjectMemberEntity getCurrentUserMembership(UUID projectId) {
                 var userId = currentUser.getId();
-                var members = memberRepository.findByProjectIdAndUserId(projectId, userId)
-                                .orElseThrow(() -> new ProjectMemberNotFoundException());
-                return members;
+
+                return memberRepository.findByProjectIdAndUserId(projectId, userId)
+                                .orElseThrow(ProjectMemberNotFoundException::new);
         }
 }

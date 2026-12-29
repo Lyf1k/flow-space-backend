@@ -21,6 +21,9 @@ public class ProjectEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(nullable = false)
+    private boolean archived = false;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private UserEntity createdBy;
@@ -73,6 +76,10 @@ public class ProjectEntity {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isArchived() {
+        return archived;
     }
 
     public String getDescription() {
